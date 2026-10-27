@@ -1,0 +1,217 @@
+<html>
+  <head>
+    <style>
+      html, body { 
+        background-color:#000;
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden !important;  
+      }
+    </style>
+    
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@latest/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@latest/examples/jsm/"
+      }
+    }
+    </script>
+
+    <script type="module">
+
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';      
+
+      var renderer, controls, scene, camera;
+
+      window.ALL_TORUSES = [];
+
+      window.onload = function() {
+
+        window.THREE = THREE;
+
+        // Three.js code goes here
+        scene = new THREE.Scene();
+
+        // setup the camera
+        var fov = 75;
+        var ratio = window.innerWidth / window.innerHeight;
+        var zNear = 1;
+        var zFar = 10000;
+        camera = new THREE.PerspectiveCamera( fov, ratio, zNear, zFar );
+        camera.position.set(0, 0, 100);
+
+        // create renderer and setup the canvas
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize( window.innerWidth, window.innerHeight );
+        document.body.appendChild( renderer.domElement );
+
+        var SCALEMODE = false;
+
+        var LASTOBJECT = null;
+
+        renderer.domElement.onmousedown = function(e) {
+
+          if (e.shiftKey) {
+
+            // turn off orbit controls
+            controls.enabled = false;
+
+
+
+            var pixel_coords = new THREE.Vector2(e.clientX, e.clientY);
+
+
+            console.log('Pixel coords', pixel_coords);
+
+
+            var vp_coords = new THREE.Vector2(
+
+              ( pixel_coords.x / window.innerWidth ) * 2 - 1, // X
+
+              -(pixel_coords.y / window.innerHeight) * 2 + 1 // Y
+
+
+              );
+
+            console.log('Viewport coords', vp_coords);
+
+            var vp_coords_near = new THREE.Vector3( vp_coords.x, vp_coords.y, 0);
+
+            console.log('Viewport coords zNear', vp_coords_near);
+
+
+            //
+            // RAYCASTER
+            //
+
+            var raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera( vp_coords_near, camera);
+
+            // calculate intersection with objects
+            var intersects = raycaster.intersectObject( invisible_plane );
+
+            console.log('Ray to invisible plane', intersects[0].point);
+
+            var p = intersects[0].point;
+
+
+            var hotpink = 0xFF69B4;
+            var babyblue = 0x89CFF0;
+
+            var geometry_t = new THREE.TorusKnotGeometry( 10, 3, 100, 16 ); 
+            var material_t = new THREE.MeshStandardMaterial( { color: 0xFF69B4 } ); 
+            var torusKnot = new THREE.Mesh( geometry_t, material_t ); 
+            torusKnot.position.set(p.x, p.y, p.z);
+            scene.add( torusKnot );
+
+            ALL_TORUSES.push(torusKnot);
+
+            LASTOBJECT = torusKnot;
+
+            SCALEMODE = true;
+
+          }
+
+
+        }
+
+        renderer.domElement.onmouseup = function(e) {
+
+          // turn orbit controls back on
+          controls.enabled = true;
+
+          SCALEMODE = false;
+
+        }
+
+
+        renderer.domElement.onmousemove = function(e) {
+
+
+          if (SCALEMODE) {
+
+            LASTOBJECT.scale.set(LASTOBJECT.scale.x + e.movementY, 
+                                 LASTOBJECT.scale.y + e.movementY,
+                                 LASTOBJECT.scale.z + e.movementY )
+
+
+          }
+
+        }
+
+
+        // setup lights
+        var ambientLight = new THREE.AmbientLight();
+        scene.add( ambientLight );
+
+        var light = new THREE.DirectionalLight( 0xffffff, 5.0 );
+        light.position.set( 10, 100, 10 );
+        scene.add( light );
+
+        // configure cube
+        // var geometry = new THREE.BoxGeometry( 20, 20, 20 );
+        // var material = new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true });
+
+        // var cube = new THREE.Mesh( geometry, material );
+
+        // scene.add( cube );
+
+
+        // invisible plane
+        var geometry_ip = new THREE.PlaneGeometry( 10000, 10000 );
+        var material_ip = new THREE.MeshBasicMaterial( {
+          visible: false
+        });
+
+        var invisible_plane = new THREE.Mesh( geometry_ip, material_ip );
+
+        scene.add( invisible_plane );
+        // end invisible plane
+
+        var geometry_t = new THREE.TorusKnotGeometry( 10, 3, 100, 16 ); 
+        var material_t = new THREE.MeshStandardMaterial( { color: 0xffff00 } ); 
+        var torusKnot = new THREE.Mesh( geometry_t, material_t ); 
+        scene.add( torusKnot );
+
+
+        // interaction
+        controls = new OrbitControls( camera, renderer.domElement );
+
+        // call animation/rendering loop
+        animate();
+        
+      };
+
+      function animate() {
+
+        requestAnimationFrame( animate );
+
+        // and here..
+        controls.update();
+        renderer.render( scene, camera );
+        
+      };
+
+      window.onkeypress = function(e) {
+
+        if (e.key == 'w') {
+
+          for (var t in window.ALL_TORUSES) {
+
+            t = ALL_TORUSES[t];
+            t.material.wireframe = !t.material.wireframe;
+
+          }
+
+        }
+
+      }
+    </script>
+  </head>
+  <body></body>
+</html>
